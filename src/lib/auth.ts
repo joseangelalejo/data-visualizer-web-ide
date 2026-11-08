@@ -34,7 +34,6 @@ function getDb() {
 let _initialized = false
 async function ensureInit(): Promise<void> {
   if (_initialized) return
-  _initialized = true
 
   const sql = getDb()
 
@@ -49,24 +48,30 @@ async function ensureInit(): Promise<void> {
     )
   `
 
-  const rows = await sql`SELECT COUNT(*) as n FROM users`
-  const count = parseInt(rows[0].n, 10)
-
-  if (count === 0) {
-    const adminHash = bcrypt.hashSync('admin123', 12)
-    const user1Hash = bcrypt.hashSync('user123', 12)
-    await sql`
-      INSERT INTO users (id, username, email, password, role)
-      VALUES ('1', 'admin', 'admin@generico.com', ${adminHash}, 'admin')
-      ON CONFLICT DO NOTHING
-    `
-    await sql`
-      INSERT INTO users (id, username, email, password, role)
-      VALUES ('2', 'user1', 'user1@generico.com', ${user1Hash}, 'user')
-      ON CONFLICT DO NOTHING
-    `
-    console.log('✅ Usuarios por defecto creados en PostgreSQL')
+  const adminUsername = process.env.ADMIN_INITIAL_USERNAME
+  const adminEmail = process.env.ADMIN_INITIAL_EMAIL
+  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD
+  const adminConfig = [adminUsername, adminEmail, adminPassword]
+  if (adminConfig.some(Boolean) && adminConfig.some(value => !value)) {
+    throw new Error(
+      'ADMIN_INITIAL_USERNAME, ADMIN_INITIAL_EMAIL and ADMIN_INITIAL_PASSWORD must be configured together'
+    )
   }
+
+  if (adminUsername && adminEmail && adminPassword) {
+    if (adminPassword.length < 12) {
+      throw new Error('ADMIN_INITIAL_PASSWORD must be at least 12 characters long')
+    }
+
+    const adminHash = await hashPassword(adminPassword)
+    await sql`
+      INSERT INTO users (id, username, email, password, role)
+      VALUES (${crypto.randomUUID()}, ${adminUsername.trim()}, ${adminEmail.trim()}, ${adminHash}, 'admin')
+      ON CONFLICT DO NOTHING
+    `
+  }
+
+  _initialized = true
 }
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
