@@ -103,12 +103,16 @@ cd data-visualizer-web-ide
 cp .env.example .env          # o `cp .env.example .env.local`
 # Genera un JWT_SECRET fuerte (ejemplo):
 #   node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-# Pega ese valor en .env (JWT_SECRET) y, para dev, en NEXTAUTH_SECRET
+# Pega ese valor en .env (JWT_SECRET)
 
 docker compose up --build
 ```
 
 Accede a `http://localhost` (o `http://localhost:80` si usas el proxy `nginx`)
+
+La aplicación no crea usuarios ni contraseñas predeterminados. Regístrate desde la pantalla
+de acceso o define `ADMIN_INITIAL_USERNAME`, `ADMIN_INITIAL_EMAIL` y
+`ADMIN_INITIAL_PASSWORD` para crear una cuenta administradora inicial.
 
 ### Opción 2: 💻 Desarrollo Local
 
